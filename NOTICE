@@ -1,0 +1,14 @@
+apple-mail skill
+Copyright 2026 CryptoLisboa
+
+This product includes software developed by Armin Ronacher (mitsuhiko/agent-stuff,
+https://github.com/mitsuhiko/agent-stuff, skills/apple-mail at commit 0865c84), licensed
+under the Apache License, Version 2.0.
+
+Changes to the upstream files:
+- apple-mail.sh: opens the mail index read-only (sqlite3 -readonly); message ids, --limit and
+  date values must be integers before they reach SQL.
+- SKILL.md: rewritten description and layout; sections on drafts and bulk cleanup added.
+
+New files (not in upstream): mail-draft.sh, references/bulk-cleanup.md, examples/cleanup/*,
+tests/*.
