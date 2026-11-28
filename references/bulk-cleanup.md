@@ -273,7 +273,8 @@ so empty folders are left for the owner to remove by hand.
   in the audit (a shard not fully judged counts as keep). Senders it leaves out are printed: the
   owner decides on those by hand.
 - `unsub_run.py`: GET, then RFC 8058 one-click POST where advertised. "done" only with a
-  confirmation text; HTTP 200 without one is "doubtful". Every sender's server sees the request.
+  confirmation text; HTTP 200 without one is "doubtful". Every sender's server sees the request. Links (and
+  redirects) to anything but https on a public internet address are refused and logged as "error".
 - Second pass in the owner's logged-in browser for JS-only pages, only when the owner says so.
   Newsletter-platform "disable email" pages needed one click when logged in; some bot walls pass
   in a real browser (seen).

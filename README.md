@@ -49,6 +49,7 @@ The search / read tool is from [mitsuhiko/agent-stuff](https://github.com/mitsuh
   Automation prompt. `build.py`, `shards.py`, `to_manifest.py`, `checks.py ids` and `unsub.py` read
   Mail's files only (in a rehearsal, `shards.py` also asks Mail for the account's Trash and Junk).
 - **Unsubscribe requests reach the senders.** `unsub_run.py --execute` calls each sender's link.
+  It opens only https links to public internet addresses, redirects included: never this Mac or its local network.
 - **A Mail rule acts on every account.** The rule `make_rule.py` creates has no account condition,
   so Mail would apply it to every account's new mail. `make_rule.py --execute` therefore refuses
   while Mail has any account besides the one named; an account added later gets the rule too.

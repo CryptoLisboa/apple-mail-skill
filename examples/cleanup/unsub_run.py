@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """First unsubscribe pass: open each sender's unsubscribe link (GET, then RFC 8058 one-click
 POST where advertised) and record what the page says. Network: every sender's server sees the request. Never logs in, never fills a form.
+Only https links to public internet addresses are opened, redirects included (no localhost, no local network).
 Reads unsubscribe.csv, writes unsub-results.csv and unsub-pages/<n>.html. Usage: python3 -I unsub_run.py [--execute]"""
-import collections, csv, re, ssl, urllib.request, urllib.parse
+import collections, csv, ipaddress, re, socket, ssl, urllib.error, urllib.request, urllib.parse
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -18,11 +19,37 @@ OK = re.compile(r"(unsubscribed|you('| ha)ve been (removed|unsubscribed)|success
                 r"preferences (have been )?(saved|updated)|you are now unsubscribed|has been removed from)", re.I)
 ACT = re.compile(r"(<form|<button|type=[\"']submit|confirm|are you sure|click (here|below) to unsubscribe|log ?in|sign ?in|captcha)", re.I)
 
+def check_public(url):
+    """The links come from mail headers anyone can write: refuse anything but https to a public internet address,
+    so a crafted link cannot reach this Mac or a device on its network (router, NAS). Checked again on every redirect."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or not u.hostname:
+        raise ValueError(f"refused: not an https link ({url[:80]})")
+    try:
+        infos = socket.getaddrinfo(u.hostname, u.port or 443, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as e:
+        raise ValueError(f"refused: {u.hostname} does not resolve ({e})")
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not ip.is_global or ip.is_multicast:
+            raise ValueError(f"refused: {u.hostname} resolves to a non-public address {ip}")
+
+
+class PublicRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context()), PublicRedirects)
+
+
 def fetch(url, data=None):
+    check_public(url)
     req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "text/html,*/*"})
     if data is not None:
         req.add_header("Content-Type", "application/x-www-form-urlencoded")
-    with urllib.request.urlopen(req, timeout=25, context=ssl.create_default_context()) as r:
+    with OPENER.open(req, timeout=25) as r:
         return r.status, r.geturl(), r.read(400_000).decode("utf-8", "replace")
 
 def one(args):

@@ -44,5 +44,30 @@ def test_every_dry_run_changes_nothing():
     assert len(w.ids(HOLD)) == 4
 
 
+def test_unsubscribe_links_to_local_addresses_are_refused():
+    # The links come from mail headers anyone can write: none may reach this Mac or its network.
+    w = World()
+    w.add("INBOX", "Deals 0")
+    w.ok("build.py")
+    w.ok("unsub.py")
+    with open(w.work / "unsubscribe.csv", newline="") as f:
+        cols = csv.DictReader(f).fieldnames
+    bad = ["https://127.0.0.1:9/u", "https://localhost:9/u", "https://192.168.1.1/u", "https://10.0.0.1/u",
+           "https://169.254.169.254/latest", "https://[::1]:9/u"]
+    with open(w.work / "unsubscribe.csv", "w", newline="") as f:
+        cw = csv.DictWriter(f, fieldnames=cols)
+        cw.writeheader()
+        for i, u in enumerate(bad):
+            cw.writerow({**{c: "" for c in cols}, "sender": f"s{i}@shop.example.com", "last_12_months": 9,
+                         "unsubscribe_url": u, "one_click": "True"})
+    w.ok("unsub_run.py", "--execute")
+    with open(w.work / "unsub-results.csv", newline="") as f:
+        out = list(csv.DictReader(f))
+    assert len(out) == len(bad)
+    for r in out:
+        assert r["outcome"] == "error" and "non-public address" in r["detail"], r
+    assert not list((w.work / "unsub-pages").glob("*.html")), "a page was fetched"
+
+
 if __name__ == "__main__":
     main(globals())
